@@ -15,6 +15,7 @@ pub trait BiTFunc<O>:TFunc<Self::Input,Output = O>
 pub trait BiFunc<O>:BiTFunc<O> + Func<Self::Input,Output = O> {
     fn inv_call(self,o:Self::Output)->Self::Input;
 }
+
 #[macro_export]
 macro_rules! new_type_func {
     ($(#[$meta:meta])* $vis:vis $fname:ident -> $tname:ident) => {
@@ -27,6 +28,23 @@ impl<T> $crate::func::TFunc<T> for $fname{
 impl<T> $crate::func::Func<T> for $fname{
     fn call(self,i:T)->Self::Output{
         $tname(i)
+    }
+}
+    };
+}
+
+#[macro_export]
+macro_rules! new_type_func_2 {
+    ($(#[$meta:meta])* $vis:vis $fname:ident -> $tname:ident) => {
+$(#[$meta])*
+#[derive(Debug,Default,Clone, Copy)]
+$vis struct $fname;
+impl<A,B> $crate::func::TFunc<(A,B)> for $fname{
+    type Output=$tname<A,B>;
+}
+impl<A,B> $crate::func::Func<(A,B)> for $fname{
+    fn call(self,(a,b):(A,B))->Self::Output{
+        $tname(a,b)
     }
 }
     };
@@ -91,6 +109,7 @@ macro_rules! impl_func {
 	}
 };
 }
+
 #[cfg(test)]
 mod test{
 pub struct TupleSwap;
@@ -99,6 +118,8 @@ impl_func!(
 <A,B> for
 TupleSwap : (A,B) >< (B,A),
 |_,(a,b)|(b,a),
-|_,(a,b)|(b,a)
+|_,(b,a)|(a,b)
 );
+
+
 }
