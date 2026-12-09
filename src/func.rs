@@ -116,7 +116,6 @@ where F:Func<I,Output = O>
 	f.call(i)
 }
 
-
 #[cfg(test)]
 mod test{
 pub struct TupleSwap;

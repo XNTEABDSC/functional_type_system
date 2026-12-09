@@ -3,3 +3,11 @@ where F:FnOnce(A,B)->C
 {
     f
 }
+
+#[macro_export]
+macro_rules! struct_unit {
+    ($name:ident) => {
+#[derive(Debug,Default,Clone,Copy)]
+pub struct $name;
+    };
+}

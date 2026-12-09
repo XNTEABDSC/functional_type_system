@@ -1,6 +1,20 @@
-use crate::impl_func;
+use crate::{func::{Func, TFunc, call}, impl_func};
 use std::ops::*;
 use paste::paste;
+
+pub struct FCall;
+impl<F,I,O> TFunc<(I,F)> for FCall
+where F:TFunc<I,Output = O>
+{
+    type Output=O;
+}
+impl<F,I,O> Func<(I,F)> for FCall
+where F:Func<I,Output = O>
+{
+    fn call(self,(i,f):(I,F))->Self::Output {
+        call(i, f)
+    }
+}
 
 macro_rules! bi_ops {
     ($trait:ident,$fname:ident ) => {
