@@ -1,7 +1,7 @@
 pub use frunk::{HList,HCons,HNil,hlist_pat,
     hlist::{self,Sculptor,Selector,Plucker},};
 
-use crate::{func::{BiFunc, BiTFunc, Func, TFunc, call}, new_type_func};
+use crate::{func::{BiFunc, BiTFunc, Func, TFunc, call}, func_impl_func, new_type_func};
 
 /// Takes an element and an Hlist and returns another one with
 /// the element prepended to the original list. The original list
@@ -84,6 +84,8 @@ pub fn h_cons<H, T>(h: H, tail: T) -> HCons<H, T> {
 #[derive(Debug,Default,Clone, Copy)]
 pub struct HMapF<F>(pub F);
 
+new_type_func!(pub HMap -> HMapF);
+
 impl<F> TFunc<HNil> for HMapF<F> {
     type Output=HNil;
 }
@@ -139,6 +141,7 @@ where
 
 #[derive(Debug,Default,Clone, Copy)]
 pub struct HFoldLeftF<F>(pub F);
+new_type_func!(pub HFoldLeft -> HMapF);
 
 impl<F,I> TFunc<(I,HNil)> for HFoldLeftF<F>
 {
@@ -168,36 +171,44 @@ where F:Func<(I,H),Output = I1>+Clone,
     }
 }
 
+// #[derive(Debug,Default,Clone, Copy)]
+// pub struct HFoldRight;
+
+// impl<F,I> TFunc<(F,(I,HNil))> for HFoldRight
+// {
+//     type Output=I;
+// }
+// impl<F,I> Func<(F,(I,HNil))> for HFoldRight
+// {
+//     fn call(self,i:(F,(I,HNil)))->Self::Output {
+//         i.1.0
+//     }
+// }
+
+// impl<F,I,H,T,I1,IO> TFunc<(F,(I,HCons<H,T>))> for HFoldRight 
+// where HFoldRight:TFunc<(F,(I,T)),Output = I1>,
+//     F:TFunc<(I1,H),Output = IO>
+// {
+//     type Output = IO;
+// }
+
+// impl<F,I,H,T,I1,IO> Func<(F,(I,HCons<H,T>))> for HFoldRight 
+// where HFoldRight:Func<(F,(I,T)),Output = I1>,
+//     F:Func<(I1,H),Output = IO>+Clone
+// {
+//     fn call(self,(f,(i,l)):(F,(I,HCons<H,T>)))->Self::Output {
+//         let i1=call((f.clone(),(i,l.tail)), HFoldRight);
+//         call((i1,l.head),f)
+//     }
+// }
 #[derive(Debug,Default,Clone, Copy)]
-pub struct HFoldRight;
+pub struct HFoldRightF<F>(pub F);
+new_type_func!(pub HFoldRight -> HFoldRightF);
 
-impl<F,I> TFunc<(F,(I,HNil))> for HFoldRight
-{
-    type Output=I;
-}
-impl<F,I> Func<(F,(I,HNil))> for HFoldRight
-{
-    fn call(self,i:(F,(I,HNil)))->Self::Output {
-        i.1.0
-    }
-}
-
-impl<F,I,H,T,I1,IO> TFunc<(F,(I,HCons<H,T>))> for HFoldRight 
-where HFoldRight:TFunc<(F,(I,T)),Output = I1>,
-    F:TFunc<(I1,H),Output = IO>
-{
-    type Output = IO;
-}
-
-impl<F,I,H,T,I1,IO> Func<(F,(I,HCons<H,T>))> for HFoldRight 
-where HFoldRight:Func<(F,(I,T)),Output = I1>,
-    F:Func<(I1,H),Output = IO>+Clone
-{
-    fn call(self,(f,(i,l)):(F,(I,HCons<H,T>)))->Self::Output {
-        let i1=call((f.clone(),(i,l.tail)), HFoldRight);
-        call((i1,l.head),f)
-    }
-}
+// func_impl_func!(
+//     <F,I,H,T,I1,IO>
+//     HFoldRightF<F>:
+// );
 
 #[cfg(test)]
 mod test{
