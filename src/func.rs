@@ -57,8 +57,8 @@ see [`new_struct_func`]
 */
 #[macro_export]
 macro_rules! impl_func {
-( $(< $($g:tt),+ >)? for $name:ty $({ where $($where:tt)+ })? : $a:ty >< $b:ty,$a2b:expr$(,)?) => {
-	$crate::impl_func!{$(< $($g),+ >)? for $name $({where $($where)+})? : $a >< $b}
+( $(< $($g:tt),+ >)? $({ where $($where:tt)+ })? for $name:ty : $a:ty >< $b:ty,$a2b:expr$(,)?) => {
+	$crate::impl_func!{$(< $($g),+ >)? $({where $($where)+})? for $name : $a >< $b}
 	impl $(< $($g),+ >)? $crate::func::Func<$a> for $name
 	$(where $($where)+)?
 	{
@@ -68,16 +68,16 @@ macro_rules! impl_func {
 		}
 	}
 };
-($(< $($g:tt),+ >)? for $name:ty $({ where $($where:tt)+ })? : $a:ty >< $b:ty ) => {
-	$crate::impl_func!{$(< $($g),+ >)? for $name $({where $($where)+})? : $a > $b}
+($(< $($g:tt),+ >)? $({ where $($where:tt)+ })? for $name:ty : $a:ty >< $b:ty ) => {
+	$crate::impl_func!{$(< $($g),+ >)? $({where $($where)+})? for $name : $a > $b}
 	impl$(< $($g),+ >)? $crate::func::BiTFunc<$b> for $name
 	$(where $($where)+)?
 	{
 		type Input=$a;
 	}
 };
-($(< $($g:tt),+ >)? for $name:ty $({ where $($where:tt)+ })? : $a:ty >< $b:ty,$a2b:expr,$b2a:expr$(,)?) => {
-	$crate::impl_func!{$(< $($g),+ >)? for $name $({where $($where)+})? : $a >< $b,$a2b}
+($(< $($g:tt),+ >)? $({ where $($where:tt)+ })? for $name:ty : $a:ty >< $b:ty,$a2b:expr,$b2a:expr$(,)?) => {
+	$crate::impl_func!{$(< $($g),+ >)? $({where $($where)+})? for $name : $a >< $b,$a2b}
 	impl$(< $($g),+ >)? $crate::func::BiFunc<$b> for $name
 	$(where $($where)+)?
 	{
@@ -87,8 +87,8 @@ macro_rules! impl_func {
 		}
 	}
 };
-($(< $($g:tt),+ >)? for $name:ty $({ where $($where:tt)+ })? : $a:ty > $b:ty,$a2b:expr$(,)?) => {
-	$crate::impl_func!{$(< $($g),+ >)? for $name $({where $($where)+})? : $a > $b}
+($(< $($g:tt),+ >)? $({ where $($where:tt)+ })? for $name:ty : $a:ty > $b:ty,$a2b:expr$(,)?) => {
+	$crate::impl_func!{$(< $($g),+ >)? $({where $($where)+})? for $name : $a > $b}
 	impl$(< $($g),+ >)? $crate::func::Func<$a> for $name
 	$(where $($where)+)?
 	{
@@ -101,7 +101,7 @@ macro_rules! impl_func {
 // ($(< $($g:tt),+ >)? for $name:ty $({ where $($where:tt)+ })? : ($a:ty) $a2b:expr) => {
 // 	$crate::impl_func!{$(< $($g),+ >)? for $name $({where $($where)+})? : ($a) -> (()) $a2b}
 // };
-($(< $($g:tt),+ >)? for $name:ty $({ where $($where:tt)+ })? : $a:ty > $b:ty ) => {
+($(< $($g:tt),+ >)? $({ where $($where:tt)+ })? for $name:ty : $a:ty > $b:ty ) => {
 	impl$(< $($g),+ >)? $crate::func::TFunc<$a> for $name
 	$(where $($where)+)?
 	{
@@ -109,6 +109,13 @@ macro_rules! impl_func {
 	}
 };
 }
+
+pub fn call<F,I,O>(i:I,f:F)->O
+where F:Func<I,Output = O>
+{
+	f.call(i)
+}
+
 
 #[cfg(test)]
 mod test{

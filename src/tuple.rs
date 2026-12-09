@@ -1,59 +1,92 @@
-//! We use tuple param instead of currying because name is required for each 
+//! We use tuple param instead of currying because name is required for each partial func
+//! while partial function by Chain(FTuple2C0(...),F) is possible
 
 use crate::{impl_func, new_type_func};
 
+/// `(a,b)` <-> `(b,a)`
 #[derive(Debug,Default,Clone, Copy)]
-pub struct TupleSwap;
+pub struct Tup2Swap;
 
-// impl_func!( <A,B> for TupleSwap : ( (A,B) ) <-> ((B,A)));
 impl_func!(
     <A,B> for
-    TupleSwap : (A,B) >< (B,A),
+    Tup2Swap : (A,B) >< (B,A),
     |_,(a,b)|(b,a),
     |_,(b,a)|(a,b)
 );
 
-new_type_func!(pub FTuple2 -> FTuple2C1);
+new_type_func!(pub FTup2 -> FTup2C0);
 
+/// `FTup2C0(a).call(b)` -> `(a,b)`
 #[derive(Debug,Default,Clone, Copy)]
-pub struct FTuple2C1<A>(pub A);
+pub struct FTup2C0<A>(pub A);
 
 impl_func!(
     <A,B> for 
-    FTuple2C1<A>: B > (A,B),
+    FTup2C0<A>: B > (A,B),
     |s,b|(s.0,b)
 );
 
+/// `FTup2C1(b).call(a)` -> `(a,b)`
 #[derive(Debug,Default,Clone, Copy)]
-pub struct Tuple2Get0;
+pub struct FTup2C1<A>(pub A);
 
 impl_func!(
-    <A,B> for Tuple2Get0:
+    <A,B> for 
+    FTup2C1<B>: A > (A,B),
+    |s,a|(a,s.0)
+);
+/// `(a,b)` -> `a`
+#[derive(Debug,Default,Clone, Copy)]
+pub struct Tup2Get0;
+
+impl_func!(
+    <A,B> for Tup2Get0:
     (A,B) > A,
     |_,(a,_b)|a
 );
+/// `(a,b)` -> `b`
 #[derive(Debug,Default,Clone, Copy)]
-pub struct Tuple2Get1;
+pub struct Tup2Get1;
 
 impl_func!(
-    <A,B> for Tuple2Get1:
+    <A,B> for Tup2Get1:
     (A,B) > B,
     |_,(_a,b)|b
 );
 
 #[derive(Debug,Default,Clone, Copy)]
-pub struct Tuple2Set0;
+pub struct Tup2Set0;
 
 impl_func!(
-    <A,B,N> for Tuple2Set0:
+    <A,B,N> for Tup2Set0:
     ((N,B),A) > (A,B),
     |_,((_,b),a)|(a,b)
 );
 #[derive(Debug,Default,Clone, Copy)]
-pub struct Tuple2Set1;
+pub struct Tup2Set1;
 
 impl_func!(
-    <A,B,N> for Tuple2Set1:
+    <A,B,N> for Tup2Set1:
     ((A,N),B) > (A,B),
     |_,((a,_),b)|(a,b)
 );
+#[cfg(test)]
+mod tests{
+    use frunk::hlist;
+
+use crate::{chain::Chain, func::call, funcs::FAdd, hlist::HMap, tuple::FTup2C0};
+
+    #[test]
+    fn test_curry() {
+        let add_1=Chain( FTup2C0(1),FAdd );
+        let nums=hlist![1,2,3,4];
+        let h_map_add_1=Chain( FTup2C0(add_1), HMap );
+
+        let add_nums=call(nums,h_map_add_1);
+
+        assert_eq!(add_nums,hlist![2,3,4,5]);
+        // let res=
+        // let res=add.call(2);
+        // assert_eq!(res,3);
+    }
+}

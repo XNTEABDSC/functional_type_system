@@ -1,7 +1,7 @@
 pub use frunk::{HList,HCons,HNil,hlist_pat,
     hlist::{self,Sculptor,Selector,Plucker},};
 
-use crate::{func::{Func, TFunc}, new_type_func};
+use crate::{func::{Func, TFunc, call}, new_type_func};
 
 /// Takes an element and an Hlist and returns another one with
 /// the element prepended to the original list. The original list
@@ -77,6 +77,37 @@ where
 {
     fn call(self,(f,i):(F,HCons<H,T>))->Self::Output {
         h_cons(f.clone().call(i.head), self.call((f,i.tail)))
+    }
+}
+
+#[derive(Debug,Default,Clone, Copy)]
+pub struct HFoldLeft;
+
+impl<F,I> TFunc<((F,HNil),I)> for HFoldLeft
+{
+    type Output=I;
+}
+impl<F,I> Func<((F,HNil),I)> for HFoldLeft
+{
+    fn call(self,i:((F,HNil),I))->Self::Output {
+        i.1
+    }
+}
+
+impl<F,I,H,T,I1,IO> TFunc<((F,HCons<H,T>),I)> for HFoldLeft 
+where F:TFunc<(I,H),Output = I1>,
+    HFoldLeft:TFunc<((F,T),I1),Output = IO>
+{
+    type Output = IO;
+}
+
+impl<F,I,H,T,I1,IO> Func<((F,HCons<H,T>),I)> for HFoldLeft 
+where F:Func<(I,H),Output = I1>+Clone,
+    HFoldLeft:Func<((F,T),I1),Output = IO>
+{
+    fn call(self,((f,l),i):((F,HCons<H,T>),I))->Self::Output {
+        let i1=f.clone().call((i,l.head));
+        call(((f,l.tail),i1), HFoldLeft)
     }
 }
 
