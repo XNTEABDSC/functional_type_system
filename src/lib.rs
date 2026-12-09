@@ -3,6 +3,7 @@ pub mod test_curry;
 pub mod hlist;
 pub mod functor;
 pub mod tuple;
+pub mod utils;
 
 pub fn add(left: u64, right: u64) -> u64 {
     left + right
