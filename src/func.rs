@@ -1,0 +1,94 @@
+use std::process::Output;
+
+pub trait TFunc<I> {
+    type Output;
+}
+
+pub trait Func<I>:TFunc<I>{
+    fn call(self,i:I)->Self::Output;
+}
+
+pub trait BiTFunc<O>:TFunc<Self::Input,Output = O>
+{
+    type Input;
+}
+
+pub trait BiFunc<O>:BiTFunc<O> + Func<Self::Input,Output = O> {
+    fn inv_call(self,o:Output)->Self::Input;
+}
+#[macro_export]
+macro_rules! new_type_func {
+    ($(#[$meta:meta])* $vis:vis $fname:ident -> $tname:ident) => {
+$(#[$meta])*
+#[derive(Debug,Default,Clone, Copy)]
+$vis struct $fname;
+impl<T> $crate::func::TFunc<T> for $fname{
+    type Output=$tname<T>;
+}
+impl<T> $crate::func::Func<T> for $fname{
+    fn call(self,i:T)->Self::Output{
+        $tname(i)
+    }
+}
+    };
+}
+
+/**
+impl [`TypeFunc`] [`BijectiveTypeFunc`] [`Func`] [`BijectiveFunc`] by a easy way.
+
+see [`new_struct_func`]
+*/
+#[macro_export]
+macro_rules! impl_func {
+( $(< $($g:tt),+ >)? for $name:ty $({ where $($where:tt)+ })? : ($a:ty) <-> ($b:ty) $a2b:expr) => {
+	$crate::impl_func!{$(< $($g),+ >)? for $name $({where $($where)+})? : ($a) <-> ($b)}
+	impl $(< $($g),+ >)? $crate::func::Func<$a> for $name
+	$(where $($where)+)?
+	{
+		fn call(self,i:$a)->Self::Output{
+			let f:impl FnOnce(Self,$a)->$b=($a2b);
+			f(i)
+		}
+	}
+};
+($(< $($g:tt),+ >)?for $name:ty $({ where $($where:tt)+ })? : ($a:ty) <-> ($b:ty) ) => {
+	$crate::impl_func!{$(< $($g),+ >)? for $name $({where $($where)+})? : ($a) -> ($b)}
+	impl$(< $($g),+ >)? $crate::func::BiTFunc<$b> for $name
+	$(where $($where)+)?
+	{
+		type Input=$a;
+	}
+};
+($(< $($g:tt),+ >)? for $name:ty $({ where $($where:tt)+ })? : ($a:ty) <-> ($b:ty) $a2b:expr,$b2a:expr) => {
+	$crate::impl_func!{$(< $($g),+ >)? for $name $({where $($where)+})? : ($a) <-> ($b) $a2b}
+	impl$(< $($g),+ >)? $crate::func::BiFunc<$b> for $name
+	$(where $($where)+)?
+	{
+		fn inv_call(o:$b)->Self::Input{
+			let f:impl FnOnce(Self,$b)->$a=($b2a);
+			f(o)
+		}
+	}
+};
+($(< $($g:tt),+ >)? for $name:ty $({ where $($where:tt)+ })? : ($a:ty) -> ($b:ty) $a2b:expr) => {
+	$crate::impl_func!{$(< $($g),+ >)? for $name $({where $($where)+})? : ($a) -> ($b)}
+	impl$(< $($g),+ >)? $crate::func::Func<$a> for $name
+	$(where $($where)+)?
+	{
+		fn call(self,i:$a)->Self::Output{
+			let f:impl FnOnce(Self,$a)->$b=($a2b);
+			f(i)
+		}
+	}
+};
+($(< $($g:tt),+ >)? for $name:ty $({ where $($where:tt)+ })? : ($a:ty) $a2b:expr) => {
+	$crate::impl_func!{$(< $($g),+ >)? for $name $({where $($where)+})? : ($a) -> (()) $a2b}
+};
+($(< $($g:tt),+ >)? for $name:ty $({ where $($where:tt)+ })? : ($a:ty) -> ($b:ty) ) => {
+	impl$(< $($g),+ >)? $crate::func::TFunc<$a> for $name
+	$(where $($where)+)?
+	{
+		type Output=$b;
+	}
+};
+}
