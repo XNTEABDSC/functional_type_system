@@ -1,5 +1,10 @@
-//! We use tuple param instead of currying because name is required for each partial func
+//! I recommend using tuple param instead of currying 
+//! 
+//! because name is required for each partial func
+//! 
 //! while partial function by Chain(FTuple2C0(...),F) is possible
+//! 
+//! unless you found that partial func is useful e.g. [`HMapF`][crate::hlist::HMapF] implements [`BiFunc`][crate::func::BiFunc]
 
 use crate::{impl_func, new_type_func};
 
@@ -74,13 +79,13 @@ impl_func!(
 mod tests{
     use frunk::hlist;
 
-use crate::{chain::Chain, func::call, funcs::FAdd, hlist::HMap, tuple::FTup2C0};
+use crate::{chain::Chain, func::call, funcs::FAdd, hlist::HMapF, tuple::FTup2C0};
 
     #[test]
     fn test_curry() {
         let add_1=Chain( FTup2C0(1),FAdd );
         let nums=hlist![1,2,3,4];
-        let h_map_add_1=Chain( FTup2C0(add_1), HMap );
+        let h_map_add_1=HMapF(add_1);
 
         let add_nums=call(nums,h_map_add_1);
 

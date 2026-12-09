@@ -1,5 +1,4 @@
 pub mod func;
-pub mod test_curry;
 pub mod hlist;
 pub mod functor;
 pub mod tuple;

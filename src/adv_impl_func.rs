@@ -16,7 +16,7 @@ for {
 //( $($params:ident),+ )
 
 #[macro_export]        
-macro_rules! adv_impl_func{
+macro_rules! func_impl_func{
     (
         $impl_fn_name:ident :
         < $($t_ps:ident),+ >
@@ -36,8 +36,8 @@ macro_rules! adv_impl_func{
     };
 
     (
-        $impl_fn_name:ident :
         < $($t_ps:ident),+ >
+        $impl_fn_name:ident :
         ($f_i:ty : $p_i:pat) > ($f_o:ty : $p_o:expr)
         for {
             $( 
@@ -70,43 +70,43 @@ macro_rules! adv_impl_func{
         }
     };
 
-    (
-        $impl_fn_name:ident :
-        < $($t_ps:ident),+ >
-        $f_i:ty > $f_o:ty as
-        $p_i:pat => $p_o:expr;
-        for {
-            $( 
-                $t_for_f:ty : $t_for_i:ty > $t_for_o:ty as
-                $v_for_f:expr => $v_for_i:expr => $v_for_o:pat
-                // ($t_for_f:ty : $v_for_f:expr) 
-                // :
-                // ($t_for_i:ty : $v_for_i:expr)
-                // >
-                // ($t_for_o:ty : $v_for_o:pat_param)
-            )*
-        }
-        $(where { $($where:tt)+ })?
-    )=>{
-        impl< $($t_ps),+ > $crate::func::TFunc<$f_i> for $impl_fn_name
-        where 
-            $( $t_for_f:$crate::func::TFunc<$t_for_i,Output = $t_for_o> ,)*
-            $( $($where)+ )?
-        {
-            type Output = $f_o;
-        }
+    // (
+    //     < $($t_ps:ident),+ >
+    //     $impl_fn_name:ty :
+    //     $f_i:ty > $f_o:ty as
+    //     $p_i:pat => $p_o:expr;
+    //     for {
+    //         $( 
+    //             $t_for_f:ty : $t_for_i:ty > $t_for_o:ty as
+    //             $v_for_f:expr => $v_for_i:expr => $v_for_o:pat
+    //             // ($t_for_f:ty : $v_for_f:expr) 
+    //             // :
+    //             // ($t_for_i:ty : $v_for_i:expr)
+    //             // >
+    //             // ($t_for_o:ty : $v_for_o:pat_param)
+    //         )*
+    //     }
+    //     $(where { $($where:tt)+ })?
+    // )=>{
+    //     impl< $($t_ps),+ > $crate::func::TFunc<$f_i> for $impl_fn_name
+    //     where 
+    //         $( $t_for_f:$crate::func::TFunc<$t_for_i,Output = $t_for_o> ,)*
+    //         $( $($where)+ )?
+    //     {
+    //         type Output = $f_o;
+    //     }
 
-        impl< $($t_ps),+ > $crate::func::Func<$f_i> for $impl_fn_name
-        where 
-            $( $t_for_f:$crate::func::Func<$t_for_i,Output = $t_for_o> ,)*
-            $( $($where)+ )?
-        {
-            fn call(self, $p_i : $f_i )->Self::Output{
-                $(let $v_for_o = $crate::func::call($v_for_i,$v_for_f)  ;)*
-                return $p_o;
-            }
-        }
-    };
+    //     impl< $($t_ps),+ > $crate::func::Func<$f_i> for $impl_fn_name
+    //     where 
+    //         $( $t_for_f:$crate::func::Func<$t_for_i,Output = $t_for_o> ,)*
+    //         $( $($where)+ )?
+    //     {
+    //         fn call(self, $p_i : $f_i )->Self::Output{
+    //             $(let $v_for_o = $crate::func::call($v_for_i,$v_for_f)  ;)*
+    //             return $p_o;
+    //         }
+    //     }
+    // };
 }
 
 
@@ -128,9 +128,9 @@ struct_unit!(HFoldLeft2);
 //     }
 //     (F,(I,HNil))>HNil
 // );
-adv_impl_func!(
-    HFoldLeft2:
+func_impl_func!(
     <F,I>
+    HFoldLeft2:
     (
         (F,(I,HNil)):
         (_,(i,_))
@@ -148,9 +148,9 @@ adv_impl_func!(
 //     }
 //     (F,(I,HCons<H,T>))>IO
 // );
-adv_impl_func!(
-    HFoldLeft2:
+func_impl_func!(
     <F,I,H,T,I1,IO>
+    HFoldLeft2:
     (
         (F,(I,HCons<H,T>)):
         (f,(i,HCons{head:h,tail:t}))

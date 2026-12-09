@@ -1,7 +1,7 @@
 pub use frunk::{HList,HCons,HNil,hlist_pat,
     hlist::{self,Sculptor,Selector,Plucker},};
 
-use crate::{func::{BiTFunc, Func, TFunc, call}, new_type_func};
+use crate::{func::{BiFunc, BiTFunc, Func, TFunc, call}, new_type_func};
 
 /// Takes an element and an Hlist and returns another one with
 /// the element prepended to the original list. The original list
@@ -50,67 +50,123 @@ pub fn h_cons<H, T>(h: H, tail: T) -> HCons<H, T> {
 // pub struct HMapF<F>(pub F);
 // new_type_func!(pub HMap -> HMapF);
 
-#[derive(Debug,Default,Clone, Copy)]
-pub struct HMap;
+// #[derive(Debug,Default,Clone, Copy)]
+// pub struct HMap;
 
-impl<F> TFunc<(F,HNil)> for HMap {
+// impl<F> TFunc<(F,HNil)> for HMap {
+//     type Output=HNil;
+// }
+// impl<F> Func<(F,HNil)> for HMap {
+//     fn call(self,i:(F,HNil))->Self::Output {
+//         i.1
+//     }
+// }
+
+// impl<F,H,T,HO,TO> TFunc<(F,HCons<H,T>)> for HMap
+// where 
+//     HMap:TFunc<(F,T),Output = TO>,
+//     F:Clone+Func<H,Output = HO>
+// {
+//     type Output=HCons<HO,TO>;
+// }
+
+// impl<F,H,T,HO,TO> Func<(F,HCons<H,T>)> for HMap
+// where 
+//     HMap:Func<(F,T),Output = TO>,
+//     F:Clone+Func<H,Output = HO>
+// {
+//     fn call(self,(f,i):(F,HCons<H,T>))->Self::Output {
+//         h_cons(f.clone().call(i.head), self.call((f,i.tail)))
+//     }
+// }
+
+
+#[derive(Debug,Default,Clone, Copy)]
+pub struct HMapF<F>(pub F);
+
+impl<F> TFunc<HNil> for HMapF<F> {
     type Output=HNil;
 }
-impl<F> Func<(F,HNil)> for HMap {
-    fn call(self,i:(F,HNil))->Self::Output {
-        i.1
+impl<F> Func<HNil> for HMapF<F> {
+    fn call(self,i:HNil)->Self::Output {
+        i
     }
 }
 
-impl<F,H,T,HO,TO> TFunc<(F,HCons<H,T>)> for HMap
+impl<F,H,T,HO,TO> TFunc<HCons<H,T>> for HMapF<F>
 where 
-    HMap:TFunc<(F,T),Output = TO>,
-    F:Clone+Func<H,Output = HO>
+    HMapF<F>:TFunc<T,Output = TO>,
+    F:Clone+TFunc<H,Output = HO>
 {
     type Output=HCons<HO,TO>;
 }
 
-impl<F,H,T,HO,TO> Func<(F,HCons<H,T>)> for HMap
+impl<F,H,T,HO,TO> Func<HCons<H,T>> for HMapF<F>
 where 
-    HMap:Func<(F,T),Output = TO>,
+    HMapF<F>:Func<T,Output = TO>,
     F:Clone+Func<H,Output = HO>
 {
-    fn call(self,(f,i):(F,HCons<H,T>))->Self::Output {
-        h_cons(f.clone().call(i.head), self.call((f,i.tail)))
+    fn call(self,i:HCons<H,T>)->Self::Output {
+        let f=&self.0;
+        h_cons(f.clone().call(i.head), self.call(i.tail))
+    }
+}
+impl<F> BiTFunc<HNil> for HMapF<F> {
+    type Input = HNil;
+}
+impl<F> BiFunc<HNil> for HMapF<F> {
+    fn inv_call(self,i:HNil)->Self::Output {
+        i
+    }
+}
+impl<F,H,T,HO,TO> BiTFunc<HCons<HO,TO>> for HMapF<F>
+where 
+    HMapF<F>:BiTFunc<TO,Input = T>,
+    F:Clone+BiTFunc<HO,Input = H>
+{
+    type Input = HCons<H,T>;
+}
+impl<F,H,T,HO,TO> BiFunc<HCons<HO,TO>> for HMapF<F>
+where 
+    HMapF<F>:BiFunc<TO,Input = T>,
+    F:Clone+BiFunc<HO,Input = H>
+{
+    fn inv_call(self,i:HCons<HO,TO>)->Self::Input {
+        let f=&self.0;
+        h_cons(f.clone().inv_call(i.head), self.inv_call(i.tail))
     }
 }
 
 #[derive(Debug,Default,Clone, Copy)]
-pub struct HFoldLeft;
+pub struct HFoldLeftF<F>(pub F);
 
-impl<F,I> TFunc<(F,(I,HNil))> for HFoldLeft
+impl<F,I> TFunc<(I,HNil)> for HFoldLeftF<F>
 {
     type Output=I;
 }
-impl<F,I> Func<(F,(I,HNil))> for HFoldLeft
+impl<F,I> Func<(I,HNil)> for HFoldLeftF<F>
 {
-    fn call(self,i:(F,(I,HNil)))->Self::Output {
-        i.1.0
+    fn call(self,i:(I,HNil))->Self::Output {
+        i.0
     }
 }
 
-impl<F,I,H,T,I1,IO> TFunc<(F,(I,HCons<H,T>))> for HFoldLeft 
+impl<F,I,H,T,I1,IO> TFunc<(I,HCons<H,T>)> for HFoldLeftF<F>
 where F:TFunc<(I,H),Output = I1>,
-    HFoldLeft:TFunc<(F,(I1,T)),Output = IO>
+    HFoldLeftF<F>:TFunc<(I1,T),Output = IO>
 {
     type Output = IO;
 }
 
-impl<F,I,H,T,I1,IO> Func<(F,(I,HCons<H,T>))> for HFoldLeft 
+impl<F,I,H,T,I1,IO> Func<(I,HCons<H,T>)> for HFoldLeftF<F>
 where F:Func<(I,H),Output = I1>+Clone,
-    HFoldLeft:Func<(F,(I1,T)),Output = IO>
+    HFoldLeftF<F>:Func<(I1,T),Output = IO>
 {
-    fn call(self,(f,(i,HCons { head:h, tail:t })):(F,(I,HCons<H,T>)))->Self::Output {
-        let i1=f.clone().call((i,h));
-        call((f,(i1,t)), HFoldLeft)
+    fn call(self,(i,HCons { head:h, tail:t }):(I,HCons<H,T>))->Self::Output {
+        let i1=self.0.clone().call((i,h));
+        call((i1,t), self)
     }
 }
-
 
 #[derive(Debug,Default,Clone, Copy)]
 pub struct HFoldRight;
@@ -147,17 +203,20 @@ where HFoldRight:Func<(F,(I,T)),Output = I1>,
 mod test{
     use frunk::hlist;
 
-use crate::{func::{Func, call}, funcs::FAdd, hlist::{HFoldLeft, HMap}, test_curry::FAdd1};
+use crate::{chain::Chain, func::{Func, call}, funcs::FAdd, hlist::{HFoldLeftF, HMapF}, tuple::{FTup2C0, FTup2C1}};
 
     #[test]
     fn test_hmap(){
         let h1=hlist![1,2,3];
-        let add3 = FAdd1(3);
-        let h2=HMap.call((add3,h1));
+        let add3 = Chain(FTup2C1(3),FAdd);
+        let h_m_add3=HMapF(add3);
+        let h2=call(h1,h_m_add3);
         assert_eq!(h2,hlist![4,5,6]);
 
         // let hsum=Chain()
-        let sum_h2=call((FAdd,(0,h2)), HFoldLeft);
+        // let sum_h2=call((FAdd,(0,h2)), HFoldLeftF);
+        let h_sum=Chain(FTup2C0(0),HFoldLeftF(FAdd));
+        let sum_h2=h_sum.call(h2);
         assert_eq!(sum_h2,15);
 
 
