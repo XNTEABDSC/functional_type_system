@@ -27,8 +27,9 @@ pub struct FTup2C0<A>(pub A);
 
 impl_func!(
     <A,B> for 
-    FTup2C0<A>: B > (A,B),
-    |s,b|(s.0,b)
+    FTup2C0<A>: B >< (A,B),
+    |s,b|(s.0,b),
+    |_,(_,b)|b
 );
 
 /// `FTup2C1(b).call(a)` -> `(a,b)`
@@ -37,8 +38,9 @@ pub struct FTup2C1<A>(pub A);
 
 impl_func!(
     <A,B> for 
-    FTup2C1<B>: A > (A,B),
-    |s,a|(a,s.0)
+    FTup2C1<B>: A >< (A,B),
+    |s,a|(a,s.0),
+    |_,(a,_)|a
 );
 /// `(a,b)` -> `a`
 #[derive(Debug,Default,Clone, Copy)]

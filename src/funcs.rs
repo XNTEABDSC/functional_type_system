@@ -1,7 +1,8 @@
 use crate::{func::{Func, TFunc, call}, impl_func};
-use std::ops::*;
+use std::{marker::PhantomData, ops::*};
+use frunk::hlist;
 use paste::paste;
-
+#[derive(Debug,Default,Clone, Copy)]
 pub struct FCall;
 impl<F,I,O> TFunc<(I,F)> for FCall
 where F:TFunc<I,Output = O>
@@ -26,7 +27,7 @@ macro_rules! bi_ops {
             pub struct [<F $trait>];
             
             impl_func!(
-                <A,B,C> {where A:$trait<B,Output=C>}
+                <A,B,C> where {A:$trait<B,Output=C>}
                 for [<F $trait>]:
                 (A,B) > C,
                 |_,(a,b)|a.$fname(b)
@@ -67,6 +68,25 @@ bi_ops!(
     BitOr;
     BitXor;
 );
+
+#[derive(Debug,Default,Clone, Copy)]
+pub struct FPhantom;
+impl_func!(
+<T> for FPhantom:
+T >< PhantomData<T>,
+|_,_|PhantomData::default()
+);
+#[derive(Debug,Default,Clone, Copy)]
+pub struct FIdent;
+impl_func!{
+<T> for FIdent:
+T >< T,
+|_,a|a,
+|_,a|a,
+}
+
+
+
 #[cfg(test)]
 mod tests{
     use crate::{func::Func, funcs::FAdd};

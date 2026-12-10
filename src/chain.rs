@@ -1,7 +1,9 @@
-use crate::{func::{BiFunc, BiTFunc, Func, TFunc}, new_type_func_2};
+use crate::{func::{BiFunc, BiTFunc, Func, TFunc}, func_impl_func, funcs::FCall, hlist::{HFoldLeftF, HFoldRightF}, new_type_func, new_type_func_2};
 
 #[derive(Debug,Default,Clone, Copy)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct Chain<P,Q>(pub P,pub Q);
+new_type_func_2!(pub FChain -> Chain);
 
 impl<P,Q,A,B,C> TFunc<A> for Chain<P,Q> 
 where P:TFunc<A,Output = B>,
@@ -32,9 +34,48 @@ where Q:BiFunc<C,Input = B>,
     }
 }
 
-new_type_func_2!(pub FChain -> Chain);
+
+#[derive(Debug,Default,Clone, Copy)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+pub struct HChain<H>(pub H);
+new_type_func!(pub FHChain -> HChain);
+
+func_impl_func!(
+<H,I,O>
+HChain<H> as s,
+I as i =>{
+    HFoldLeftF<FCall>, (I,H  ) => O as 
+    HFoldLeftF(FCall), (i,s.0) => o,
+}
+O as o
+);
 
 
+
+// impl<H,I,O> BiTFunc<O> for HChain<H>
+// where 
+// {
+//     type Input=I;
+// }
+
+#[cfg(test)]
+mod tests{
+    use frunk::hlist;
+
+use crate::{funcs::{FAdd, FMul}, tuple::FTup2C1};
+
+use super::*;
+    #[test]
+    fn test_h_chain(){
+        let add_by_3=Chain(FTup2C1(3),FAdd);
+        let mul_by_2=Chain(FTup2C1(2),FMul);
+        let fns=HChain(hlist![add_by_3,mul_by_2,add_by_3]);
+
+        let i=2;
+        let o=fns.call(i);
+        assert_eq!(o,(i+3)*2+3);
+    }
+}
 // impl_func!(
 //     <P,Q,A,B,C> where
 //     for

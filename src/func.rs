@@ -20,7 +20,9 @@ pub trait BiFunc<O>:BiTFunc<O> + Func<Self::Input,Output = O> {
 macro_rules! new_type_func {
     ($(#[$meta:meta])* $vis:vis $fname:ident -> $tname:ident) => {
 $(#[$meta])*
+#[doc = concat!( "to [`",stringify!($tname),"`]" )]
 #[derive(Debug,Default,Clone, Copy)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 $vis struct $fname;
 impl<T> $crate::func::TFunc<T> for $fname{
     type Output=$tname<T>;
@@ -37,7 +39,9 @@ impl<T> $crate::func::Func<T> for $fname{
 macro_rules! new_type_func_2 {
     ($(#[$meta:meta])* $vis:vis $fname:ident -> $tname:ident) => {
 $(#[$meta])*
+#[doc = concat!( "to [`",stringify!($tname),"`]" )]
 #[derive(Debug,Default,Clone, Copy)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 $vis struct $fname;
 impl<A,B> $crate::func::TFunc<(A,B)> for $fname{
     type Output=$tname<A,B>;
@@ -51,14 +55,47 @@ impl<A,B> $crate::func::Func<(A,B)> for $fname{
 }
 
 /**
-impl [`TypeFunc`] [`BijectiveTypeFunc`] [`Func`] [`BijectiveFunc`] by a easy way.
+impl [`TFunc`] [`Func`] [`BiTFunc`] [`BiFunc`] by a easy way.
 
-see [`new_struct_func`]
+# Example
+
+```
+pub struct TupSwap;
+# functional_type_system::
+impl_func!(
+<A,B> for
+TupSwap : (A,B) >< (B,A),
+|_,(a,b)|(b,a),
+|_,(b,a)|(a,b)
+);
+# use functional_type_system::func::*;
+let a=(1,2);
+let b=TupSwap.call(a);
+assert_eq!(b,(2,1));
+let a2=TupSwap.inv_call(b);
+assert_eq!(a2,a);
+```
+
+another
+
+```
+pub struct FAdd;
+# use std::ops::Add;
+# functional_type_system::
+impl_func!(
+<A,B,C> where {A:Add<B,Output = C>}
+for FAdd :
+(A,B) > C,
+|_,(a,b)|a.add(b)
+);
+# use functional_type_system::func::*;
+assert_eq!( FAdd.call((1,2)), 3 );
+```
 */
 #[macro_export]
 macro_rules! impl_func {
-( $(< $($g:tt),+ >)? $({ where $($where:tt)+ })? for $name:ty : $a:ty >< $b:ty,$a2b:expr$(,)?) => {
-	$crate::impl_func!{$(< $($g),+ >)? $({where $($where)+})? for $name : $a >< $b}
+{ $(< $($g:tt),+ >)? $(where { $($where:tt)+ })? for $name:ty : $a:ty >< $b:ty,$a2b:expr$(,)?} => {
+	$crate::impl_func!{$(< $($g),+ >)? $(where {$($where)+})? for $name : $a >< $b}
 	impl $(< $($g),+ >)? $crate::func::Func<$a> for $name
 	$(where $($where)+)?
 	{
@@ -68,16 +105,16 @@ macro_rules! impl_func {
 		}
 	}
 };
-($(< $($g:tt),+ >)? $({ where $($where:tt)+ })? for $name:ty : $a:ty >< $b:ty ) => {
-	$crate::impl_func!{$(< $($g),+ >)? $({where $($where)+})? for $name : $a > $b}
+{$(< $($g:tt),+ >)? $(where { $($where:tt)+ })? for $name:ty : $a:ty >< $b:ty } => {
+	$crate::impl_func!{$(< $($g),+ >)? $(where {$($where)+})? for $name : $a > $b}
 	impl$(< $($g),+ >)? $crate::func::BiTFunc<$b> for $name
 	$(where $($where)+)?
 	{
 		type Input=$a;
 	}
 };
-($(< $($g:tt),+ >)? $({ where $($where:tt)+ })? for $name:ty : $a:ty >< $b:ty,$a2b:expr,$b2a:expr$(,)?) => {
-	$crate::impl_func!{$(< $($g),+ >)? $({where $($where)+})? for $name : $a >< $b,$a2b}
+{$(< $($g:tt),+ >)? $(where { $($where:tt)+ })? for $name:ty : $a:ty >< $b:ty,$a2b:expr,$b2a:expr$(,)?} => {
+	$crate::impl_func!{$(< $($g),+ >)? $(where {$($where)+})? for $name : $a >< $b,$a2b}
 	impl$(< $($g),+ >)? $crate::func::BiFunc<$b> for $name
 	$(where $($where)+)?
 	{
@@ -87,8 +124,8 @@ macro_rules! impl_func {
 		}
 	}
 };
-($(< $($g:tt),+ >)? $({ where $($where:tt)+ })? for $name:ty : $a:ty > $b:ty,$a2b:expr$(,)?) => {
-	$crate::impl_func!{$(< $($g),+ >)? $({where $($where)+})? for $name : $a > $b}
+{$(< $($g:tt),+ >)? $(where { $($where:tt)+ })? for $name:ty : $a:ty > $b:ty,$a2b:expr$(,)?} => {
+	$crate::impl_func!{$(< $($g),+ >)? $(where {$($where)+})? for $name : $a > $b}
 	impl$(< $($g),+ >)? $crate::func::Func<$a> for $name
 	$(where $($where)+)?
 	{
@@ -101,7 +138,7 @@ macro_rules! impl_func {
 // ($(< $($g:tt),+ >)? for $name:ty $({ where $($where:tt)+ })? : ($a:ty) $a2b:expr) => {
 // 	$crate::impl_func!{$(< $($g),+ >)? for $name $({where $($where)+})? : ($a) -> (()) $a2b}
 // };
-($(< $($g:tt),+ >)? $({ where $($where:tt)+ })? for $name:ty : $a:ty > $b:ty ) => {
+($(< $($g:tt),+ >)? $(where { $($where:tt)+ })? for $name:ty : $a:ty > $b:ty ) => {
 	impl$(< $($g),+ >)? $crate::func::TFunc<$a> for $name
 	$(where $($where)+)?
 	{

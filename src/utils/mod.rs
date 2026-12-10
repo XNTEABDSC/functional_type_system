@@ -11,3 +11,11 @@ macro_rules! struct_unit {
 pub struct $name;
     };
 }
+
+#[macro_export]
+macro_rules! derives {
+    ($($t:tt)*) => {
+        #[derive(Debug,Default,Clone, Copy)]
+        $($t)*
+    };
+}

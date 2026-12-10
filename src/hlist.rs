@@ -205,6 +205,30 @@ where F:Func<(I,H),Output = I1>+Clone,
 pub struct HFoldRightF<F>(pub F);
 new_type_func!(pub HFoldRight -> HFoldRightF);
 
+func_impl_func!(
+    <F,I>
+    HFoldRightF<F>,
+    (I,HNil) as
+    (i,_)
+    =>{
+    }
+    I as i
+);
+func_impl_func!(
+    <F,I,H,T,I1,IO>
+    where{F:Clone}
+    HFoldRightF<F> as s,
+    (I,HCons<H,T>              ) as
+    (i,HCons { head:h, tail:t })
+    =>{
+        HFoldRightF<F> , (I,T) => I1 as 
+        s.clone()      , (i,t) => i1,
+        F  ,(I1,H) => IO as 
+        s.0,(i1,h) => io,
+    }
+    IO as io
+);
+
 // func_impl_func!(
 //     <F,I,H,T,I1,IO>
 //     HFoldRightF<F>:
