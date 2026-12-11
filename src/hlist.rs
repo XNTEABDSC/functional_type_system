@@ -228,6 +228,18 @@ func_impl_func!(
     }
     IO as io
 );
+// func_impl_func!(
+//     <F,I,H,T,I1,IO>
+//     where{F:Clone}
+//     HFoldRightF<F> as s,
+//     (I,HCons<H,T>              ) as
+//     (i,HCons { head:h, tail:t })
+//     =>{
+//         HFoldRightF<F> as s.clone() , (I,T) as (i,t)=> I1 as i1,
+//         F as s.0 ,(I1,H) as (i1,h)=> IO as io,
+//     }
+//     IO as io
+// );
 
 // func_impl_func!(
 //     <F,I,H,T,I1,IO>

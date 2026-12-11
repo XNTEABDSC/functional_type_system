@@ -7,7 +7,7 @@
 #[macro_export]
 macro_rules! func_impl_func_block{
     {
-        < $($t_ps:ident),+ >
+        < $($t_ps:tt),+ >
         $(where { $($where:tt)+ })?
         $impl_fn_name:ty $(as $impl_self:pat)?,
         $f_i:ty as $p_i:pat =>
@@ -37,7 +37,7 @@ macro_rules! func_impl_func_block{
     };
 
     {
-        < $($t_ps:ident),+ >
+        < $($t_ps:tt),+ >
         $(where { $($where:tt)+ })?
         $impl_fn_name:ty,
         $f_i:ty=>
@@ -59,7 +59,7 @@ macro_rules! func_impl_func_block{
     };
 
     {
-        < $($t_ps:ident),+ >
+        < $($t_ps:tt),+ >
         $(where { $($where:tt)+ })?
         $impl_fn_name:ty,
         $f_i:ty =><
@@ -124,7 +124,47 @@ func_impl_func!(
 #[macro_export]        
 macro_rules! func_impl_func{
     {
-        < $($t_ps:ident),+ >
+        < $($t_ps:tt),+ >
+        $(where { $($where:tt)+ })?
+        $impl_fn_name:ty $(as $impl_self:pat)?,
+        $f_i:ty as $p_i:pat =>
+        {
+        $(
+            $t_for_f:ty as $v_for_f:expr, $t_for_i:ty as $v_for_i:expr => $t_for_o:ty as $v_for_o:pat,
+        )*
+        }
+        $f_o:ty as $p_o:expr
+    }=>{
+        
+        $crate::func_impl_func!(
+            < $($t_ps),+ >
+            $(where { $($where)+ })?
+            $impl_fn_name,
+            $f_i =>
+            {
+                $( 
+                    $t_for_f, $t_for_i => $t_for_o,
+                )*
+            }
+            $f_o
+        );
+
+        $crate::func_impl_func_block!(
+            < $($t_ps),+ >
+            $(where { $($where)+ })?
+            $impl_fn_name $(as $impl_self)?,
+            $f_i as $p_i =>
+            {
+            $(
+                $t_for_f, $t_for_i => $t_for_o as
+                $v_for_f, $v_for_i => $v_for_o,
+            )*
+            }
+            $f_o as $p_o
+        );
+    };
+    {
+        < $($t_ps:tt),+ >
         $(where { $($where:tt)+ })?
         $impl_fn_name:ty $(as $impl_self:pat)?,
         $f_i:ty as $p_i:pat =>
@@ -166,7 +206,7 @@ macro_rules! func_impl_func{
     };
 
     {
-        < $($t_ps:ident),+ >
+        < $($t_ps:tt),+ >
         $(where { $($where:tt)+ })?
         $impl_fn_name:ty,
         $f_i:ty=>
@@ -192,7 +232,7 @@ macro_rules! func_impl_func{
     };
 
     {
-        < $($t_ps:ident),+ >
+        < $($t_ps:tt),+ >
         $(where { $($where:tt)+ })?
         $impl_fn_name:ty,
         $f_i:ty =><

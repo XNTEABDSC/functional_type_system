@@ -152,17 +152,3 @@ where F:Func<I,Output = O>
 {
 	f.call(i)
 }
-
-#[cfg(test)]
-mod test{
-pub struct TupleSwap;
-
-impl_func!(
-<A,B> for
-TupleSwap : (A,B) >< (B,A),
-|_,(a,b)|(b,a),
-|_,(b,a)|(a,b)
-);
-
-
-}

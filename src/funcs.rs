@@ -1,6 +1,5 @@
 use crate::{func::{Func, TFunc, call}, impl_func};
 use std::{marker::PhantomData, ops::*};
-use frunk::hlist;
 use paste::paste;
 #[derive(Debug,Default,Clone, Copy)]
 pub struct FCall;
@@ -17,7 +16,7 @@ where F:Func<I,Output = O>
     }
 }
 
-macro_rules! bi_ops {
+macro_rules! bi_op {
     ($trait:ident,$fname:ident ) => {
         paste!{
             #[doc = concat!(
@@ -35,28 +34,26 @@ macro_rules! bi_ops {
         }
     };
     ($trait:ident)=>{
-        paste!{ bi_ops!($trait, [<$trait:lower >]); }
+        paste!{ bi_op!($trait, [<$trait:lower >]); }
     };
     ( $trait:ident,$fname:ident;)=>{
-        bi_ops!($trait,$fname);
+        bi_op!($trait,$fname);
     };
     ( $trait:ident;)=>{
-        bi_ops!($trait);
+        bi_op!($trait);
     };
-    ( $trait:ident,$fname:ident; $($them:tt)* )=>{
-        bi_ops!($trait,$fname);
-        bi_ops!( $($them)* );
+    ( $($trait:ident,$fname:ident;)+ )=>{
+        $(bi_op!($trait,$fname);)+
     };
-    ( $trait:ident; $($them:tt)* )=>{
-        bi_ops!($trait);
-        bi_ops!( $($them)* );
-    }
+    ( $($trait:ident;)+)=>{
+        $(bi_op!($trait);)+
+    };
 }
 // bi_ops!(Add);
 // impl std::ops:: for () {
     
 // }
-bi_ops!(
+bi_op!(
     Add;
     Sub;
     Mul;
@@ -67,6 +64,57 @@ bi_ops!(
     BitAnd;
     BitOr;
     BitXor;
+);
+
+
+
+macro_rules! bi_op_assign {
+    ($trait:ident,$fname:ident ) => {
+        paste!{
+            #[doc = concat!(
+                "[`Func`][functional_type_system::func::Func] for [`",stringify!($trait),"`]"
+            )]
+            #[derive(Debug,Default,Clone, Copy)]
+            pub struct [<F $trait>];
+            
+            impl_func!(
+                <A,B> where {A:$trait<B>}
+                for [<F $trait>]:
+                (&mut A,B)>(),
+                |_,(a,b)|a.$fname(b)
+            );
+        }
+    };
+    ($trait:ident)=>{
+        paste!{ bi_op_assign!($trait, [<$trait:snake >]); }
+    };
+    ( $trait:ident,$fname:ident;)=>{
+        bi_op_assign!($trait,$fname);
+    };
+    ( $trait:ident;)=>{
+        bi_op_assign!($trait);
+    };
+    ( $($trait:ident,$fname:ident;)+ )=>{
+        $(bi_op_assign!($trait,$fname);)+
+    };
+    ( $($trait:ident;)+ )=>{
+        $(bi_op_assign!($trait);)+
+    }
+}
+
+bi_op_assign!(
+    AddAssign;
+    SubAssign;
+    MulAssign;
+    DivAssign;
+    RemAssign;
+    ShlAssign;
+    ShrAssign;
+);
+bi_op_assign!(
+    BitAndAssign,bitand_assign;
+    BitOrAssign,bitor_assign;
+    BitXorAssign,bitxor_assign;
 );
 
 #[derive(Debug,Default,Clone, Copy)]
@@ -85,16 +133,17 @@ T >< T,
 |_,a|a,
 }
 
-
-
 #[cfg(test)]
 mod tests{
-    use crate::{func::Func, funcs::FAdd};
+    use crate::{func::Func, funcs::{FAdd, FAddAssign}};
 
     #[test]
     fn test() {
         // let f=FAdd;
         assert_eq!(FAdd.call((1,2)),3);
+        let mut a=1;
+        FAddAssign.call((&mut a,2));
+        assert_eq!(a,3);
     }
 }
 
