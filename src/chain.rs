@@ -1,8 +1,10 @@
-use crate::{func::{BiFunc, BiTFunc, Func, TFunc}, func_impl_func, funcs::FCall, hlist::{HFoldLeftF, HFoldRightF}, new_type_func, new_type_func_2};
+use crate::{func::{BiFunc, BiTFunc, Func, TFunc, call}, func_impl_func, funcs::FCall, hlist::{HFoldLeftF, HFoldRightF, HMapF}, inverse::FInverse, new_type, new_type_func, new_type_func_2};
 
-#[derive(Debug,Default,Clone, Copy)]
-#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct Chain<P,Q>(pub P,pub Q);
+// #[derive(Debug,Default,Clone, Copy,PartialEq, Eq, PartialOrd, Ord)]
+// #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+// pub struct Chain<P,Q>(pub P,pub Q);
+
+new_type!(#[doc="Chain 2 func together. Call P then Q"]pub Chain<P,Q>);
 new_type_func_2!(pub FChain -> Chain);
 
 impl<P,Q,A,B,C> TFunc<A> for Chain<P,Q> 
@@ -34,10 +36,7 @@ where Q:BiFunc<C,Input = B>,
     }
 }
 
-
-#[derive(Debug,Default,Clone, Copy)]
-#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct HChain<H>(pub H);
+new_type!(#[doc="Chain hlist of func together. Call left to right"]pub HChain<H>);
 new_type_func!(pub FHChain -> HChain);
 
 func_impl_func!(
@@ -50,7 +49,24 @@ I as i =>{
 O as o
 );
 
+impl<H,I,O,HR> BiTFunc<O> for HChain<H>
+where HChain<H>:TFunc<I,Output = O>,
+    HMapF<FInverse>:TFunc<H,Output = HR>,
+    HFoldRightF<FCall>:TFunc<(O,HR),Output = I>
+{
+    type Input = I;
+}
 
+impl<H,I,O,HR> BiFunc<O> for HChain<H>
+where HChain<H>:Func<I,Output = O>,
+    HMapF<FInverse>:Func<H,Output = HR>,
+    HFoldRightF<FCall>:Func<(O,HR),Output = I>
+{
+    fn inv_call(self,o:Self::Output)->Self::Input {
+        let hr=call(self.0, HMapF(FInverse));
+        HFoldRightF(FCall).call((o,hr))
+    }
+}
 
 // impl<H,I,O> BiTFunc<O> for HChain<H>
 // where 
