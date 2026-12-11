@@ -1,4 +1,4 @@
-use crate::{func::{Func, TFunc, call}, impl_func};
+use crate::{func::{Func, TFunc, call}, impl_func, new_type, new_type_func, bijective::Bijective};
 use std::{marker::PhantomData, ops::*};
 use paste::paste;
 #[derive(Debug,Default,Clone, Copy)]
@@ -49,6 +49,90 @@ macro_rules! bi_op {
         $(bi_op!($trait);)+
     };
 }
+
+macro_rules! bi_op_c {
+    ($($trait:ident;)+)=>{
+        $(bi_op_c!($trait);)+
+    };
+    
+    ($trait:ident,$fname:ident)=>{
+        paste!{
+            bi_op_c!($trait,$fname,[<F $trait C>],[<F $trait C1> ]);
+        }
+    };
+    ($trait:ident)=>{
+        paste!{
+            bi_op_c!($trait,[<$trait:lower>]);
+        }
+    };
+    ($trait:ident,$fname:ident,$fsname:ident,$fscname:ident ) => {
+        new_type!(
+            pub $fscname<T>
+        );
+        new_type_func!(
+            pub $fsname->$fscname
+        );
+        impl_func!(
+        <A,B,C> where{A:$trait<B,Output=C>} for $fscname<B>:
+        A > C,
+        |s,a|a.$fname (s.0)
+        );
+    };
+}
+// bi_op_c!(Add);
+// bi_op_c!(Add add FAddC FAddC1);
+bi_op_c!(
+    Add;
+    Sub;
+    Mul;
+    Div;
+    Shl;
+    Shr;
+    Rem;
+    BitAnd;
+    BitOr;
+    BitXor;
+);
+
+macro_rules! bi_op_bijective {
+    ($at:ident >< $bt:ident) => {
+        // bi_op_c!(
+        //     $at;
+        //     $bt;);
+        paste!{
+            impl<T> Bijective for [<F $at C1>]<T> {
+                type Inverse=[<F $bt C1>]<T>;
+                fn to_inverse(self)->Self::Inverse{
+                    [<F $bt C1>](self.0)
+                }
+            }
+            impl<T> Bijective for [<F $bt C1>]<T>{
+                type Inverse=[<F $at C1>]<T>;
+                fn to_inverse(self)->Self::Inverse{
+                    [<F $at C1>](self.0)
+                }
+            }
+        }
+    };
+
+    ( $($at:ident >< $bt:ident;)+)=>{
+        $(bi_op_bijective!($at >< $bt);)+
+    }
+}
+bi_op_bijective!(
+    Add >< Sub;
+    Mul >< Div;
+    Shl >< Shr;
+);
+
+impl<T> Bijective for FBitXorC1<T> {
+    type Inverse=Self;
+
+    fn to_inverse(self)->Self::Inverse {
+        self
+    }
+}
+
 // bi_ops!(Add);
 // impl std::ops:: for () {
     
@@ -135,7 +219,7 @@ T >< T,
 
 #[cfg(test)]
 mod tests{
-    use crate::{func::Func, funcs::{FAdd, FAddAssign}};
+    use crate::{func::Func, funcs::{FAdd, FAddAssign, FAddC1}, bijective::{FuncToInverse, Bijective}};
 
     #[test]
     fn test() {
@@ -144,6 +228,25 @@ mod tests{
         let mut a=1;
         FAddAssign.call((&mut a,2));
         assert_eq!(a,3);
+    }
+
+    #[test]
+    fn test_bi(){
+        let add_3=FAddC1(3);
+        let a=1;
+        let b=add_3.call(a);
+        assert_eq!(b,3);
+        let sub_3=add_3.to_inverse();
+        let c=sub_3.call(b);
+        assert_eq!(c,1);
+        let d=inv_call(sub_3, c);
+        assert_eq!(d,3);
+    }
+
+    fn inv_call<F,I,O>(f:F,o:O)->I
+    where F:FuncToInverse<I,Inverse:Func<O,Output = I>>
+    {
+        f.to_inverse().call(o)
     }
 }
 

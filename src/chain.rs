@@ -1,4 +1,4 @@
-use crate::{func::{BiFunc, BiTFunc, Func, TFunc, call}, func_impl_func, funcs::FCall, hlist::{HFoldLeftF, HFoldRightF, HMapF}, inverse::FInverse, new_type, new_type_func, new_type_func_2};
+use crate::{bijective::Bijective, func::{BiFunc, BiTFunc, Func, TFunc, call}, func_impl_func, funcs::FCall, hlist::{HFoldLeftF, HFoldRightF, HMapF}, inverse::FInverse, new_type, new_type_func, new_type_func_2};
 
 // #[derive(Debug,Default,Clone, Copy,PartialEq, Eq, PartialOrd, Ord)]
 // #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
@@ -33,6 +33,17 @@ where Q:BiFunc<C,Input = B>,
 {
     fn inv_call(self,o:Self::Output)->Self::Input {
         self.0.inv_call(self.1.inv_call(o))
+    }
+}
+
+impl<P,Q,PI,QI> Bijective for Chain<P,Q>
+where P:Bijective<Inverse = PI>,Q:Bijective<Inverse = QI>,
+    PI:Bijective<Inverse = P>,QI:Bijective<Inverse = Q>
+{
+    type Inverse=Chain<QI,PI>;
+
+    fn to_inverse(self)->Self::Inverse {
+        Chain(self.1.to_inverse(),self.0.to_inverse())
     }
 }
 

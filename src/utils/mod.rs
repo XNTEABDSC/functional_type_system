@@ -21,9 +21,12 @@ macro_rules! derives {
 }
 
 
-/*
-#[derive(Debug,Default,Clone, Copy,PartialEq, Eq, PartialOrd, Ord)]
-#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+/**
+
+# Examples:
+```rust
+new_type!(#[doc="Chain 2 func together. Call P then Q"]pub Chain<P,Q>);
+```
 */
 #[macro_export]
 macro_rules! new_type {
@@ -45,13 +48,6 @@ $vis struct $fname<$($tp),*>( $(pub $tp ),* );
 #[macro_export]
 macro_rules! new_type_func {
     ($(#[$meta:meta])* $vis:vis $fname:ident -> $tname:ident) => {
-
-// $(#[$meta])*
-// #[doc = concat!( "to [`",stringify!($tname),"`]" )]
-// #[derive(Debug,Default,Clone, Copy)]
-// #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-// $vis struct $fname;
-
 $crate::new_type!{
     $(#[$meta])*
     #[doc = concat!( "to [`",stringify!($tname),"`]" )]
