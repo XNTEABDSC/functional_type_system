@@ -269,3 +269,49 @@ macro_rules! func_impl_func{
         }
     };
 }
+
+#[macro_export]
+macro_rules! func_impl_func_expr {
+    ($v_for_f:expr, $v_for_i:expr, $v_for_o:pat)=>{
+        let $v_for_o = $crate::func::call($v_for_i,$v_for_f);
+    };
+    ()=>{};
+    ( 
+        $t_for_f:ty, $t_for_i:ty => $t_for_o:ty as
+        $v_for_f:expr, $v_for_i:expr => $v_for_o:pat,
+        $($then:tt)*) => 
+    {
+        $crate::func_impl_func_for!{$v_for_f, $v_for_i, $v_for_o}
+        $crate::func_impl_func_for!($($then)*)
+    };
+    ( 
+        $t_for_f:ty as $v_for_f:expr, $t_for_i:ty as $v_for_i:expr => $t_for_o:ty as $v_for_o:pat ,
+        $($then:tt)*) => 
+    {
+        $crate::func_impl_func_for!{$v_for_f, $v_for_i, $v_for_o}
+        $crate::func_impl_func_for!($($then)*)
+    };
+}
+
+#[macro_export]
+macro_rules! func_impl_func_expr_inv {
+    ($v_for_f:expr, $v_for_i:expr, $v_for_o:pat)=>{
+        let $v_for_i = $crate::func::inv_call($v_for_o,$v_for_f);
+    };
+    ()=>{};
+    ( 
+        $t_for_f:ty, $t_for_i:ty =>< $t_for_o:ty as
+        $v_for_f:expr, $v_for_i:expr =>< $v_for_o:pat,
+        $($then:tt)*) => 
+    {
+        $crate::func_impl_func_for!($($then)*)
+        $crate::func_impl_func_for!{$v_for_f, $v_for_i, $v_for_o}
+    };
+    ( 
+        $t_for_f:ty as $v_for_f:expr, $t_for_i:ty as $v_for_i:expr =>< $t_for_o:ty as $v_for_o:pat ,
+        $($then:tt)*) => 
+    {
+        $crate::func_impl_func_for!($($then)*)
+        $crate::func_impl_func_for!{$v_for_f, $v_for_i, $v_for_o}
+    };
+}
