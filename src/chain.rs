@@ -1,4 +1,4 @@
-use crate::{bijective::Bijective, func::{BiFunc, BiTFunc, Func, TFunc, call}, func_impl_func, funcs::FCall, hlist::{HFoldLeftF, HFoldRightF, HMapF}, inverse::FInverse, new_type, new_type_func, new_type_func_2};
+use crate::{bijective::{Bijective, FToInverse, Inverse}, func::{Func, TFunc, call}, func_impl_func, funcs::FCall, hlist::{HFoldLeftF, HFoldRightF, HMapF}, impl_bijective, new_type, new_type_func, new_type_func_2};
 
 // #[derive(Debug,Default,Clone, Copy,PartialEq, Eq, PartialOrd, Ord)]
 // #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
@@ -21,20 +21,20 @@ where P:Func<A,Output = B>,
         self.1.call(self.0.call(i))
     }
 }
-impl<P,Q,A,B,C> BiTFunc<C> for Chain<P,Q> 
-where Q:BiTFunc<C,Input = B>,
-    P:BiTFunc<B,Input = A>
-{
-    type Input = A;
-}
-impl<P,Q,A,B,C> BiFunc<C> for Chain<P,Q> 
-where Q:BiFunc<C,Input = B>,
-    P:BiFunc<B,Input = A>
-{
-    fn inv_call(self,o:Self::Output)->Self::Input {
-        self.0.inv_call(self.1.inv_call(o))
-    }
-}
+// impl<P,Q,A,B,C> BiTFunc<C> for Chain<P,Q> 
+// where Q:BiTFunc<C,Input = B>,
+//     P:BiTFunc<B,Input = A>
+// {
+//     type Input = A;
+// }
+// impl<P,Q,A,B,C> BiFunc<C> for Chain<P,Q> 
+// where Q:BiFunc<C,Input = B>,
+//     P:BiFunc<B,Input = A>
+// {
+//     fn inv_call(self,o:Self::Output)->Self::Input {
+//         self.0.inv_call(self.1.inv_call(o))
+//     }
+// }
 
 impl<P,Q,PI,QI> Bijective for Chain<P,Q>
 where P:Bijective<Inverse = PI>,Q:Bijective<Inverse = QI>,
@@ -60,24 +60,42 @@ I as i =>{
 O as o
 );
 
-impl<H,I,O,HR> BiTFunc<O> for HChain<H>
-where HChain<H>:TFunc<I,Output = O>,
-    HMapF<FInverse>:TFunc<H,Output = HR>,
-    HFoldRightF<FCall>:TFunc<(O,HR),Output = I>
-{
-    type Input = I;
+func_impl_func!(
+<H,I,O,HMI>
+Inverse<HChain<H>> as s,
+O as o =>{
+    HMapF<FToInverse>, H       => HMI as 
+    HMapF(FToInverse), (s.0.0) => hmi,
+    HFoldRightF<FCall>, (O,HMI) => I as 
+    HFoldRightF(FCall), (o,hmi) => i,
 }
+I as i
+);
 
-impl<H,I,O,HR> BiFunc<O> for HChain<H>
-where HChain<H>:Func<I,Output = O>,
-    HMapF<FInverse>:Func<H,Output = HR>,
-    HFoldRightF<FCall>:Func<(O,HR),Output = I>
-{
-    fn inv_call(self,o:Self::Output)->Self::Input {
-        let hr=call(self.0, HMapF(FInverse));
-        HFoldRightF(FCall).call((o,hr))
-    }
-}
+// use Inverse instead of transforming [`HChain`] is because reversing a hlist might be costy.
+impl_bijective!(
+    <H>:
+    HChain<H> >< Inverse
+);
+
+// impl<H,I,O,HR> BiTFunc<O> for HChain<H>
+// where HChain<H>:TFunc<I,Output = O>,
+//     HMapF<FInverse>:TFunc<H,Output = HR>,
+//     HFoldRightF<FCall>:TFunc<(O,HR),Output = I>
+// {
+//     type Input = I;
+// }
+
+// impl<H,I,O,HR> BiFunc<O> for HChain<H>
+// where HChain<H>:Func<I,Output = O>,
+//     HMapF<FInverse>:Func<H,Output = HR>,
+//     HFoldRightF<FCall>:Func<(O,HR),Output = I>
+// {
+//     fn inv_call(self,o:Self::Output)->Self::Input {
+//         let hr=call(self.0, HMapF(FInverse));
+//         HFoldRightF(FCall).call((o,hr))
+//     }
+// }
 
 // impl<H,I,O> BiTFunc<O> for HChain<H>
 // where 
@@ -89,18 +107,25 @@ where HChain<H>:Func<I,Output = O>,
 mod tests{
     use frunk::hlist;
 
-use crate::{funcs::{FAdd, FMul}, tuple::FTup2C1};
+use crate::{funcs::{FAdd, FAddC1, FMul, FMulC1}, tuple::FTup2C1};
 
 use super::*;
     #[test]
     fn test_h_chain(){
-        let add_by_3=Chain(FTup2C1(3),FAdd);
-        let mul_by_2=Chain(FTup2C1(2),FMul);
-        let fns=HChain(hlist![add_by_3,mul_by_2,add_by_3]);
+        let add_by_3=FAddC1(3);
+        let mul_by_2=FMulC1(2);
+        let add_by_4=FAddC1(4);
+        let fns=HChain(hlist![add_by_3,mul_by_2,add_by_4]);
 
         let i=2;
         let o=fns.call(i);
-        assert_eq!(o,(i+3)*2+3);
+        assert_eq!(o,(i+3)*2+4);
+
+        let fns_inv=fns.to_inverse();
+
+        let i2=fns_inv.call(o);
+        assert_eq!(i2,i);
+        
     }
 }
 // impl_func!(

@@ -7,18 +7,34 @@ pub trait Func<I>:TFunc<I>{
     fn call(self,i:I)->Self::Output;
 }
 
-pub trait BiTFunc<O>:TFunc<Self::Input,Output = O>
-{
-    type Input;
-}
+/**
+a single [`Func`] or [`TFunc`] impl block
+*/
+#[macro_export]
+macro_rules! impl_func_block {
+{$(<$($g:tt),+>)? $(where { $($where:tt)+ })? : $f:ty , $i:ty > $o:ty as $i2o:expr$(,)?} => {
+	impl $(<$($g),+>)? $crate::func::Func<$i> for $f
+	$(where $($where)+)?
+	{
+		fn call(self,i:$i)->Self::Output{
+			let f=$crate::utils::type_hint_fn_once_2::<Self,$i,$o,_>($i2o);
+			f(self,i)
+		}
+	}
+};
+($(<$($g:tt),+>)? $(where { $($where:tt)+ })? : $f:ty , $i:ty > $o:ty ) => {
+	impl $(<$($g),+>)? $crate::func::TFunc<$i> for $f
+	$(where $($where)+)?
+	{
+		type Output=$o;
+	}
+};
 
-pub trait BiFunc<O>:BiTFunc<O> + Func<Self::Input,Output = O> {
-    fn inv_call(self,o:Self::Output)->Self::Input;
 }
 
 
 /**
-impl [`TFunc`] [`Func`] [`BiTFunc`] [`BiFunc`] by a easy way.
+impl [`TFunc`] [`Func`] by a easy way.
 
 # Example
 
@@ -26,17 +42,15 @@ impl [`TFunc`] [`Func`] [`BiTFunc`] [`BiFunc`] by a easy way.
 pub struct TupSwap;
 # functional_type_system::
 impl_func!(
-<A,B> for
-TupSwap : (A,B) >< (B,A),
-|_,(a,b)|(b,a),
-|_,(b,a)|(a,b)
+<A,B>:
+TupSwap , (A,B) > (B,A) as 
+|_,(a,b)|(b,a)
 );
+
 # use functional_type_system::func::*;
 let a=(1,2);
 let b=TupSwap.call(a);
 assert_eq!(b,(2,1));
-let a2=TupSwap.inv_call(b);
-assert_eq!(a2,a);
 ```
 
 another
@@ -46,69 +60,60 @@ pub struct FAdd;
 # use std::ops::Add;
 # functional_type_system::
 impl_func!(
-<A,B,C> where {A:Add<B,Output = C>}
-for FAdd :
-(A,B) > C,
+<A,B,C> where {A:Add<B,Output = C>}:
+FAdd , (A,B) > C as 
 |_,(a,b)|a.add(b)
 );
 # use functional_type_system::func::*;
 assert_eq!( FAdd.call((1,2)), 3 );
 ```
 */
+
 #[macro_export]
 macro_rules! impl_func {
-{ $(< $($g:tt),+ >)? $(where { $($where:tt)+ })? for $name:ty : $a:ty >< $b:ty,$a2b:expr$(,)?} => {
-	$crate::impl_func!{$(< $($g),+ >)? $(where {$($where)+})? for $name : $a >< $b}
-	impl $(< $($g),+ >)? $crate::func::Func<$a> for $name
-	$(where $($where)+)?
-	{
-		fn call(self,i:$a)->Self::Output{
-			let f=$crate::utils::type_hint_fn_once_2::<Self,$a,$b,_>($a2b);
-			f(self,i)
-		}
-	}
+
+($(<$($g:tt),+>)? $(where { $($where:tt)+ })? : $fa:ty , $i:ty > $o:ty ) => {
+	$crate::impl_func_block!{ $(<$($g),+>)? $(where {$($where)+})? : $fa , $i > $o}
 };
-{$(< $($g:tt),+ >)? $(where { $($where:tt)+ })? for $name:ty : $a:ty >< $b:ty } => {
-	$crate::impl_func!{$(< $($g),+ >)? $(where {$($where)+})? for $name : $a > $b}
-	impl$(< $($g),+ >)? $crate::func::BiTFunc<$b> for $name
-	$(where $($where)+)?
-	{
-		type Input=$a;
-	}
+
+{$(<$($g:tt),+>)? $(where { $($where:tt)+ })? : $fa:ty , $i:ty > $o:ty as $i2o:expr$(,)?} => {
+	// $crate::impl_func!{$(< $($g),+ >)? $(where {$($where)+})? $fa : $i > $o}
+	$crate::impl_func_block!{ $(<$($g),+>)? $(where {$($where)+})? : $fa , $i > $o}
+	$crate::impl_func_block!{ $(<$($g),+>)? $(where {$($where)+})? : $fa , $i > $o as  $i2o}
 };
-{$(< $($g:tt),+ >)? $(where { $($where:tt)+ })? for $name:ty : $a:ty >< $b:ty,$a2b:expr,$b2a:expr$(,)?} => {
-	$crate::impl_func!{$(< $($g),+ >)? $(where {$($where)+})? for $name : $a >< $b,$a2b}
-	impl$(< $($g),+ >)? $crate::func::BiFunc<$b> for $name
-	$(where $($where)+)?
-	{
-		fn inv_call(self,o:$b)->Self::Input{
-			let f=$crate::utils::type_hint_fn_once_2::<Self,$b,$a,_>($b2a);
-			f(self,o)
-		}
-	}
+
+{$(<$($g:tt),+>)? $(where { $($where:tt)+ })? : $fa:ty >< $fb:ty , $i:ty >< $o:ty } => {
+	// $crate::impl_func!{$(< $($g),+ >)? $(where {$($where)+})? $fa : $i > $o}
+	// $crate::impl_func!{$(< $($g),+ >)? $(where {$($where)+})? $fb : $o > $i}
+	$crate::impl_func_block!{ $(<$($g),+>)? $(where {$($where)+})? : $fa , $i > $o}
+	$crate::impl_func_block!{ $(<$($g),+>)? $(where {$($where)+})? : $fb , $o > $i}
+
 };
-{$(< $($g:tt),+ >)? $(where { $($where:tt)+ })? for $name:ty : $a:ty > $b:ty,$a2b:expr$(,)?} => {
-	$crate::impl_func!{$(< $($g),+ >)? $(where {$($where)+})? for $name : $a > $b}
-	impl$(< $($g),+ >)? $crate::func::Func<$a> for $name
-	$(where $($where)+)?
-	{
-		fn call(self,i:$a)->Self::Output{
-			let f=$crate::utils::type_hint_fn_once_2::<Self,$a,$b,_>($a2b);
-			f(self,i)
-		}
-	}
+
+{$(<$($g:tt),+>)? $(where { $($where:tt)+ })? : $fa:ty >< $fb:ty , $i:ty >< $o:ty as $i2o:expr$(,)?} => {
+	
+	// $crate::impl_func!{$(< $($g),+ >)? $(where {$($where)+})? $fa : $i > $o , $i2o}
+	// $crate::impl_func!{$(< $($g),+ >)? $(where {$($where)+})? $fb : $o > $i}
+
+	$crate::impl_func_block!{ $(<$($g),+>)? $(where {$($where)+})? : $fa , $i > $o as  $i2o}
+	$crate::impl_func_block!{ $(<$($g),+>)? $(where {$($where)+})? : $fa , $i > $o}
+	$crate::impl_func_block!{ $(<$($g),+>)? $(where {$($where)+})? : $fb , $o > $i}
 };
-// ($(< $($g:tt),+ >)? for $name:ty $({ where $($where:tt)+ })? : ($a:ty) $a2b:expr) => {
-// 	$crate::impl_func!{$(< $($g),+ >)? for $name $({where $($where)+})? : ($a) -> (()) $a2b}
-// };
-($(< $($g:tt),+ >)? $(where { $($where:tt)+ })? for $name:ty : $a:ty > $b:ty ) => {
-	impl$(< $($g),+ >)? $crate::func::TFunc<$a> for $name
-	$(where $($where)+)?
-	{
-		type Output=$b;
-	}
+
+{$(<$($g:tt),+>)? $(where { $($where:tt)+ })? : $fa:ty >< $fb:ty , $i:ty >< $o:ty as $i2o:expr, $o2i:expr$(,)?} => {
+	// $crate::impl_func!{$(< $($g),+ >)? $(where {$($where)+})? $fa : $i > $o , $i2o}
+	// $crate::impl_func!{$(< $($g),+ >)? $(where {$($where)+})? $fb : $o > $i , $o2i}
+	$crate::impl_func_block!{ $(<$($g),+>)? $(where {$($where)+})? : $fa , $i > $o as  $i2o}
+	$crate::impl_func_block!{ $(<$($g),+>)? $(where {$($where)+})? : $fa , $i > $o}
+	$crate::impl_func_block!{ $(<$($g),+>)? $(where {$($where)+})? : $fb , $o > $i as  $o2i}
+	$crate::impl_func_block!{ $(<$($g),+>)? $(where {$($where)+})? : $fb , $o > $i}
 };
+
 }
+
+// impl_func!(
+// 	:(),()>()
+// );
 
 pub fn call<F,I,O>(i:I,f:F)->O
 where F:Func<I,Output = O>

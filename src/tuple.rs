@@ -6,18 +6,18 @@
 //! 
 //! unless you found that partial func is useful e.g. [`HMapF`][crate::hlist::HMapF] implements [`BiFunc`][crate::func::BiFunc]
 
-use crate::{impl_func, new_type_func};
+use crate::{bijective::Inverse, impl_bijective, impl_func, new_type_func};
 
 /// `(a,b)` <-> `(b,a)`
 #[derive(Debug,Default,Clone, Copy)]
 pub struct Tup2Swap;
 
 impl_func!(
-    <A,B> for
-    Tup2Swap : (A,B) >< (B,A),
-    |_,(a,b)|(b,a),
-    |_,(b,a)|(a,b)
+    <A,B> :
+    Tup2Swap , (A,B) > (B,A) as 
+    |_,(a,b)|(b,a)
 );
+// impl_bijective!(<> : Tup2Swap><);
 
 new_type_func!(pub FTup2 -> FTup2C0);
 
@@ -26,38 +26,40 @@ new_type_func!(pub FTup2 -> FTup2C0);
 pub struct FTup2C0<A>(pub A);
 
 impl_func!(
-    <A,B> for 
-    FTup2C0<A>: B >< (A,B),
+    <A,B> :
+    FTup2C0<A> >< Inverse<FTup2C0<A>>, B >< (A,B) as 
     |s,b|(s.0,b),
     |_,(_,b)|b
 );
+
+impl_bijective!(<A> : FTup2C0<A> ><Inverse);
 
 /// `FTup2C1(b).call(a)` -> `(a,b)`
 #[derive(Debug,Default,Clone, Copy)]
 pub struct FTup2C1<A>(pub A);
 
 impl_func!(
-    <A,B> for 
-    FTup2C1<B>: A >< (A,B),
+    <A,B> :
+    FTup2C1<B> >< Inverse<FTup2C1<B>>, A >< (A,B) as 
     |s,a|(a,s.0),
     |_,(a,_)|a
 );
+impl_bijective!(<A> : FTup2C1<A> ><Inverse);
 /// `(a,b)` -> `a`
 #[derive(Debug,Default,Clone, Copy)]
 pub struct Tup2Get0;
 
 impl_func!(
-    <A,B> for Tup2Get0:
-    (A,B) > A,
+    <A,B> : Tup2Get0, (A,B) > A as 
     |_,(a,_b)|a
 );
+
 /// `(a,b)` -> `b`
 #[derive(Debug,Default,Clone, Copy)]
 pub struct Tup2Get1;
 
 impl_func!(
-    <A,B> for Tup2Get1:
-    (A,B) > B,
+    <A,B> : Tup2Get1, (A,B) > B as
     |_,(_a,b)|b
 );
 
@@ -65,16 +67,14 @@ impl_func!(
 pub struct Tup2Set0;
 
 impl_func!(
-    <A,B,N> for Tup2Set0:
-    ((N,B),A) > (A,B),
+    <A,B,N> : Tup2Set0, ((N,B),A) > (A,B) as 
     |_,((_,b),a)|(a,b)
 );
 #[derive(Debug,Default,Clone, Copy)]
 pub struct Tup2Set1;
 
 impl_func!(
-    <A,B,N> for Tup2Set1:
-    ((A,N),B) > (A,B),
+    <A,B,N> : Tup2Set1, ((A,N),B) > (A,B) as 
     |_,((a,_),b)|(a,b)
 );
 #[cfg(test)]

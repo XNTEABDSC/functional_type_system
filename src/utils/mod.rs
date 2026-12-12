@@ -3,6 +3,11 @@ where F:FnOnce(A,B)->C
 {
     f
 }
+pub fn type_hint_fn_once_1<A,B,F>(f:F)->F
+where F:FnOnce(A)->B
+{
+    f
+}
 
 #[macro_export]
 macro_rules! struct_unit {

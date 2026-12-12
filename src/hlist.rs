@@ -1,7 +1,7 @@
 pub use frunk::{HList,HCons,HNil,hlist_pat,
     hlist::{self,Sculptor,Selector,Plucker},};
 
-use crate::{func::{BiFunc, BiTFunc, Func, TFunc, call}, func_impl_func, new_type_func};
+use crate::{bijective::Bijective, func::{Func, TFunc, call}, func_impl_func, impl_bijective, new_type, new_type_func};
 
 /// Takes an element and an Hlist and returns another one with
 /// the element prepended to the original list. The original list
@@ -113,31 +113,43 @@ where
         h_cons(f.clone().call(i.head), self.call(i.tail))
     }
 }
-impl<F> BiTFunc<HNil> for HMapF<F> {
-    type Input = HNil;
-}
-impl<F> BiFunc<HNil> for HMapF<F> {
-    fn inv_call(self,i:HNil)->Self::Output {
-        i
+
+impl <F, FB>crate::bijective::Bijective for HMapF<F>
+where 
+    F: Bijective<Inverse = FB>,
+    FB:Bijective<Inverse = F>
+{
+    type Inverse = HMapF<FB> ;
+    fn to_inverse(self) -> Self::Inverse {
+        HMapF(self.0.to_inverse())
     }
 }
-impl<F,H,T,HO,TO> BiTFunc<HCons<HO,TO>> for HMapF<F>
-where 
-    HMapF<F>:BiTFunc<TO,Input = T>,
-    F:Clone+BiTFunc<HO,Input = H>
-{
-    type Input = HCons<H,T>;
-}
-impl<F,H,T,HO,TO> BiFunc<HCons<HO,TO>> for HMapF<F>
-where 
-    HMapF<F>:BiFunc<TO,Input = T>,
-    F:Clone+BiFunc<HO,Input = H>
-{
-    fn inv_call(self,i:HCons<HO,TO>)->Self::Input {
-        let f=&self.0;
-        h_cons(f.clone().inv_call(i.head), self.inv_call(i.tail))
-    }
-}
+
+// impl<F> BiTFunc<HNil> for HMapF<F> {
+//     type Input = HNil;
+// }
+// impl<F> BiFunc<HNil> for HMapF<F> {
+//     fn inv_call(self,i:HNil)->Self::Output {
+//         i
+//     }
+// }
+// impl<F,H,T,HO,TO> BiTFunc<HCons<HO,TO>> for HMapF<F>
+// where 
+//     HMapF<F>:BiTFunc<TO,Input = T>,
+//     F:Clone+BiTFunc<HO,Input = H>
+// {
+//     type Input = HCons<H,T>;
+// }
+// impl<F,H,T,HO,TO> BiFunc<HCons<HO,TO>> for HMapF<F>
+// where 
+//     HMapF<F>:BiFunc<TO,Input = T>,
+//     F:Clone+BiFunc<HO,Input = H>
+// {
+//     fn inv_call(self,i:HCons<HO,TO>)->Self::Input {
+//         let f=&self.0;
+//         h_cons(f.clone().inv_call(i.head), self.inv_call(i.tail))
+//     }
+// }
 
 #[derive(Debug,Default,Clone, Copy)]
 pub struct HFoldLeftF<F>(pub F);
@@ -228,6 +240,7 @@ func_impl_func!(
     }
     IO as io
 );
+
 // func_impl_func!(
 //     <F,I,H,T,I1,IO>
 //     where{F:Clone}

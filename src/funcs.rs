@@ -26,9 +26,8 @@ macro_rules! bi_op {
             pub struct [<F $trait>];
             
             impl_func!(
-                <A,B,C> where {A:$trait<B,Output=C>}
-                for [<F $trait>]:
-                (A,B) > C,
+                <A,B,C> where {A:$trait<B,Output=C>}:
+                [<F $trait>],(A,B) > C as 
                 |_,(a,b)|a.$fname(b)
             );
         }
@@ -73,8 +72,8 @@ macro_rules! bi_op_c {
             pub $fsname->$fscname
         );
         impl_func!(
-        <A,B,C> where{A:$trait<B,Output=C>} for $fscname<B>:
-        A > C,
+        <A,B,C> where{A:$trait<B,Output=C>} : 
+        $fscname<B>, A > C as
         |s,a|a.$fname (s.0)
         );
     };
@@ -162,9 +161,8 @@ macro_rules! bi_op_assign {
             pub struct [<F $trait>];
             
             impl_func!(
-                <A,B> where {A:$trait<B>}
-                for [<F $trait>]:
-                (&mut A,B)>(),
+                <A,B> where {A:$trait<B>} :
+                [<F $trait>],(&mut A,B)>() as 
                 |_,(a,b)|a.$fname(b)
             );
         }
@@ -203,17 +201,21 @@ bi_op_assign!(
 
 #[derive(Debug,Default,Clone, Copy)]
 pub struct FPhantom;
+#[derive(Debug,Default,Clone, Copy)]
+pub struct FPhantom2;
+
 impl_func!(
-<T> for FPhantom:
-T >< PhantomData<T>,
+<T> : FPhantom >< FPhantom2,
+T >< PhantomData<T> as
 |_,_|PhantomData::default()
 );
+
 #[derive(Debug,Default,Clone, Copy)]
 pub struct FIdent;
+
 impl_func!{
-<T> for FIdent:
-T >< T,
-|_,a|a,
+<T> :
+FIdent,T > T as
 |_,a|a,
 }
 

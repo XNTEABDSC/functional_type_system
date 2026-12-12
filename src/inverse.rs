@@ -1,4 +1,4 @@
-use crate::{func::{BiFunc, BiTFunc, Func, TFunc}, new_type_func};
+use crate::{func::{Func, TFunc}, new_type_func};
 
 
 #[derive(Debug,Default,Clone, Copy)]
